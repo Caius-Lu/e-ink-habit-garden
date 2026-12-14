@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="486" viewBox="0 0 760 486"
+     role="img" aria-labelledby="title desc" lang="zh-CN">
+  <title id="title">Windows 客户端打卡机制图</title>
+  <desc id="desc">换地址后先清空旧日课显示，连接并核对三项日课。点击浇水只提交一次。收到 200 或 409 后重新读取设备状态，设备报错时按原因处理，网络中断时先刷新，不自动重发。</desc>
+  <style>
+    text { font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", sans-serif; fill: #203c35; font-size: 19px; }
+    .head { font-size: 25px; font-weight: bold; }
+    .label { font-size: 20px; font-weight: bold; }
+    .note { font-size: 17px; fill: #465f54; }
+    .step { fill: #fff; stroke: #bbcec0; }
+    .arrow { fill: none; stroke: #49725e; stroke-width: 2; stroke-linejoin: round; }
+  </style>
+  <rect width="760" height="486" rx="16" fill="#f8f8f1"/>
+  <text x="28" y="44" class="head">Windows 客户端打卡机制图</text>
+  <text x="730" y="43" class="note" text-anchor="end">一次提交，按设备状态确认</text>
+
+  <g text-anchor="middle">
+    <rect class="step" x="26" y="72" width="208" height="90" rx="10"/>
+    <text class="label" x="130" y="108">修改设备地址</text>
+    <text x="130" y="137">隐藏旧日课，暂停打卡</text>
+    <rect class="step" x="276" y="72" width="208" height="90" rx="10"/>
+    <text class="label" x="380" y="108">点「连接」</text>
+    <text x="380" y="137">读取并核对三项日课</text>
+    <rect class="step" x="526" y="72" width="208" height="90" rx="10"/>
+    <text class="label" x="630" y="108">点「浇水」</text>
+    <text x="630" y="137">提交后暂时禁用按钮</text>
+  </g>
+  <path class="arrow" d="M234 117 H267 m-7 -7 7 7 -7 7 M484 117 H517 m-7 -7 7 7 -7 7"/>
+  <path class="arrow" d="M630 162 V190 H130 V214 m-7 -7 7 7 7 -7 M380 190 V214 m-7 -7 7 7 7 -7 M630 190 V214 m-7 -7 7 7 7 -7"/>
+
+  <g text-anchor="middle">
+    <rect x="26" y="222" width="208" height="145" rx="10" fill="#dfefe3"/>
+    <text class="label" x="130" y="259">返回 200 或 409</text>
+    <text x="130" y="300">自动再查一次状态</text>
+    <text x="130" y="331">按查询结果更新日课</text>
+    <rect x="276" y="222" width="208" height="145" rx="10" fill="#f8ecd8"/>
+    <text class="label" x="380" y="259">设备明确报错</text>
+    <text x="380" y="300">按提示检查编号、</text>
+    <text x="380" y="331">校时或存储</text>
+    <rect x="526" y="222" width="208" height="145" rx="10" fill="#f8ecd8"/>
+    <text class="label" x="630" y="259">断网或超时</text>
+    <text x="630" y="300">不自动重发</text>
+    <text x="630" y="331">先点「刷新状态」</text>
+  </g>
+
+  <path stroke="#bbcec0" d="M28 393 H732"/>
+  <text class="note" x="28" y="427">旧版设备返回 409 时，不能仅凭返回码判断是否打卡成功。</text>
+  <text class="note" x="28" y="457">保存名言未获确认时，输入仍留在当前窗口。关闭前请另存一份。</text>
+</svg>

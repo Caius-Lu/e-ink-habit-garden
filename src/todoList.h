@@ -21,8 +21,8 @@
 #include <LittleFS.h>
 #ifdef DASHBOARD
 #include "settingsExt.h" // 仪表盘模式：待办的 Key/URL 存自己的设置结构
-#include "certs.h"
 #endif
+#include "certs.h"
 
 WiFiClientSecure client;
 HTTPClient https;
