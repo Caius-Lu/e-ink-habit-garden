@@ -3,6 +3,7 @@
 #define _QUOTES_H_
 
 #include <LittleFS.h>
+#include "fileCommit.h"
 
 const char *quotesFileName = "/quotes.txt";
 
@@ -40,12 +41,7 @@ String loadQuotesText()
 
 bool saveQuotesText(const String &text)
 {
-  File f = LittleFS.open(quotesFileName, "w");
-  if (!f)
-    return false;
-  f.print(text);
-  f.close();
-  return true;
+  return replaceTextFile(quotesFileName, "/quotes.tmp", text);
 }
 
 int countQuotes()

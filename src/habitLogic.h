@@ -10,9 +10,15 @@ struct HabitProgress
   int32_t lastDay;
 };
 
+// A missing clock is not a day, even for a new habit with lastDay == 0.
+inline bool doneOnDay(const HabitProgress &progress, int32_t today)
+{
+  return today > 0 && progress.lastDay == today;
+}
+
 inline bool checkInHabit(HabitProgress &progress, int32_t today)
 {
-  if (today <= 0 || progress.lastDay == today)
+  if (today <= 0 || today <= progress.lastDay)
     return false;
   progress.streak = progress.lastDay == today - 1 ? progress.streak + 1 : 1;
   progress.lastDay = today;

@@ -9,8 +9,8 @@
 
 WiFiManager wifiManager;
 
-WiFiManagerParameter apiKey("apiKey", "API Key", "", 41);
-WiFiManagerParameter apiUrl("apiUrl", "API URL", "", 200);
+WiFiManagerParameter apiKey("apiKey", "API Key", "", sizeof(setting.apiKey) - 1);
+WiFiManagerParameter apiUrl("apiUrl", "API URL", "", sizeof(setting.apiUrl) - 1);
 
 void configModeCallback(WiFiManager *myWiFiManager)
 {
@@ -23,7 +23,6 @@ void configModeCallback(WiFiManager *myWiFiManager)
 
   displayLogln("Entered config mode");
   displayLogln("Please connect to the AP: " + String(myWiFiManager->getConfigPortalSSID()));
-  displayLogln("Password: " + AP_PASSWORD);
   displayLogln("Config Web Server: http://" + WiFi.softAPIP().toString());
 
 #ifdef E_INK_750
@@ -47,47 +46,39 @@ void configModeCallback(WiFiManager *myWiFiManager)
 
 void savePreConfigCallback()
 {
-  Serial.println("Should save config");
-  // Serial.print("WiFi SSID:");
-  // Serial.println(wifiManager.getWiFiSSID());
-  // Serial.print("WiFi Password:");
-  // Serial.println(wifiManager.getWiFiPass());
+  Serial.println("Saving network configuration");
 }
 
 void saveConfigCallback()
 {
-  Serial.println("Should save network config");
-  Serial.print("WiFi SSID:");
-  Serial.println(wifiManager.getWiFiSSID());
-  Serial.print("WiFi Password:");
-  Serial.println(wifiManager.getWiFiPass());
-
+  // Serial output may be archived by the PlatformIO monitor.
+  Serial.println("Network configured");
   setClock();
 }
 
 void setSaveParamsCallback()
 {
-  Serial.println("Should save params");
-  Serial.println("API parameters received (key is hidden)");
-
-  strcpy(setting.apiKey, apiKey.getValue());
-  strcpy(setting.apiUrl, apiUrl.getValue());
-
-  saveSetting(setting);
+  Setting next = setting;
+  strlcpy(next.apiKey, apiKey.getValue(), sizeof(next.apiKey));
+  strlcpy(next.apiUrl, apiUrl.getValue(), sizeof(next.apiUrl));
+  if (!saveSetting(next))
+  {
+    Serial.println("Unable to save device settings");
+    return;
+  }
+  setting = next;
 }
 
 bool initWifiWithManager()
 {
 
+  wifiManager.setDebugOutput(false);
   Serial.println("Connecting to WiFi...");
   displayLogln("Connecting to WiFi...");
   Serial.println(WiFi.waitForConnectResult());
 
-  Serial.println("API Key Length: " + String(strlen(setting.apiKey)));
-  Serial.println("API URL Length: " + String(strlen(setting.apiUrl)));
-
-  apiKey.setValue(setting.apiKey, 41);
-  apiUrl.setValue(setting.apiUrl, 200);
+  apiKey.setValue(setting.apiKey, sizeof(setting.apiKey) - 1);
+  apiUrl.setValue(setting.apiUrl, sizeof(setting.apiUrl) - 1);
 
   wifiManager.addParameter(&apiKey);
   wifiManager.addParameter(&apiUrl);
@@ -109,7 +100,6 @@ bool initWifiWithManager()
 
     Serial.println("Connected to WiFi");
     Serial.println(WiFi.waitForConnectResult());
-    displayLogln("Connected to WiFi: " + WiFi.SSID());
     displayLogln("IP: " + WiFi.localIP().toString());
     return true;
   }
