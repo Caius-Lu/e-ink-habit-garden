@@ -3,11 +3,22 @@
 
 #include <OneButton.h>
 #include "network.h"
-#ifdef ESP8266
-#include "gpio16.h" // GPIO16 属 RTC 域，需特殊配置（官方固件同款方案）
+
+// GPIO16 is not an ordinary pull-up input on ESP8266. On WROVER GPIO16/17
+// belong to PSRAM. Even constructing OneButton(pin, ...) configures the pin.
+#if defined(BUTTON_PIN) && BUTTON_PIN >= 0 && BUTTON_PIN != 16 && !(defined(ESP32) && BUTTON_PIN == 17)
+#define GARDEN_BUTTON_ENABLED 1
+OneButton button(BUTTON_PIN, true);
+#else
+#define GARDEN_BUTTON_ENABLED 0
 #endif
 
-OneButton button(BUTTON_PIN, true);
+inline void tickButton()
+{
+#if GARDEN_BUTTON_ENABLED
+  button.tick();
+#endif
+}
 
 #ifdef DASHBOARD
 volatile bool refreshRequested = false;
@@ -22,10 +33,14 @@ void buttonClick()
 #ifdef DASHBOARD
   int checked = gardenCheckInNext();
   if (checked >= 0)
+  {
     Serial.printf("Garden check-in: %s\n", garden.names[checked]);
-  else
+    refreshRequested = true;
+  }
+  else if (checked == -1)
     Serial.println("Garden: all habits completed today");
-  refreshRequested = true;
+  else
+    Serial.println("Garden: check-in failed, check clock and storage");
 #else
   if (WiFi.status() == WL_CONNECTED)
   {
@@ -59,28 +74,17 @@ void buttonLongPress()
 
 void initButton()
 {
-  Serial.println("Initializing button...");
-#ifdef ESP8266
-  if (BUTTON_PIN == 16)
-  {
-    // GPIO16 无内部上拉，按官方固件方案：配置为输出并置高，按键按下拉到 GND
-    Serial.println("GPIO16 特殊配置：输出高电平驱动");
-    gpio16_output_conf();
-    gpio16_output_set(1);
-  }
-  else
-  {
-    pinMode(BUTTON_PIN, INPUT_PULLUP);
-  }
-#else
+#if GARDEN_BUTTON_ENABLED
   pinMode(BUTTON_PIN, INPUT_PULLUP);
-#endif
   delay(5);
   int idle = digitalRead(BUTTON_PIN);
   Serial.printf("Button on GPIO%d, idle level=%d (按下应为0)\n", BUTTON_PIN, idle);
   button.attachClick(buttonClick);
   button.attachDoubleClick(buttonDoubleClick);
   button.attachLongPressStart(buttonLongPress);
+#else
+  Serial.println("Physical button disabled: verify board wiring before choosing a free GPIO");
+#endif
 }
 
 #endif

@@ -46,10 +46,9 @@ void gpioScanTask()
   if (millis() - lastGpioScan < 250)
     return;
   lastGpioScan = millis();
-  int pins[9] = {0, 2, 4, 5, 12, 13, 14, 15, 16}; // 只读不改配置，不影响屏幕
-  for (int i = 0; i < 9; i++)
+  const int pins[] = {0, 2, 4, 5, 12, 13, 14, 15}; // 不访问 GPIO16（WROVER 的 PSRAM）
+  for (int p : pins)
   {
-    int p = pins[i];
     int v = digitalRead(p);
     if (lastGpioState[p] != -2 && v != lastGpioState[p])
       Serial.printf("[pins] GPIO%d: %d -> %d\n", p, lastGpioState[p], v);
@@ -59,8 +58,8 @@ void gpioScanTask()
   {
     lastGpioReport = millis();
     Serial.printf("[pins] state:");
-    for (int i = 0; i < 9; i++)
-      Serial.printf(" %d=%d", pins[i], lastGpioState[pins[i]]);
+    for (int p : pins)
+      Serial.printf(" %d=%d", p, lastGpioState[p]);
     Serial.println();
   }
 }
@@ -168,7 +167,7 @@ void setup()
 void loop()
 {
   heartbeat();
-  button.tick();
+  tickButton();
   wifiManager.process();
   gpioScanTask();
   handleSerialCommand();
@@ -255,7 +254,7 @@ void setup()
 
 void loop()
 {
-  button.tick();
+  tickButton();
   wifiManager.process();
 
   // 每 1 分钟检查一次是否需要更新 todo

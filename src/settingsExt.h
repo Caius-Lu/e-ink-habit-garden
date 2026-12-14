@@ -2,9 +2,8 @@
 #ifndef _SETTINGS_EXT_H_
 #define _SETTINGS_EXT_H_
 
-#include <EEPROM.h>
+#include "store.h"
 
-#define DASH_EEPROM_OFFSET 512
 #define DASH_SETTINGS_MAGIC 0xD45C
 
 struct DashSettings
@@ -25,23 +24,43 @@ struct DashSettings
 
 DashSettings dashSettings;
 
-void saveDashSettings()
+static_assert(DASH_EEPROM_OFFSET + sizeof(int) + sizeof(DashSettings) <= STORE_EEPROM_BYTES,
+              "Dashboard settings exceed EEPROM capacity");
+
+inline bool validDashSettings(const DashSettings &v)
 {
-  EEPROM.begin(1024);
+  // Legacy firmware could save the magic without room for the payload.
+  return storedStringValid(v.city) && storedStringValid(v.githubUser) &&
+         storedStringValid(v.githubToken) && storedStringValid(v.usageLabel) &&
+         storedStringValid(v.usageUrl) && storedStringValid(v.usageKey) &&
+         storedStringValid(v.usagePath) && storedStringValid(v.todoApiKey) &&
+         storedStringValid(v.todoApiUrl) &&
+         v.lat >= -90 && v.lat <= 90 && v.lon >= -180 && v.lon <= 180;
+}
+
+bool saveDashSettingsRecord(const DashSettings &candidate)
+{
+  if (!validDashSettings(candidate) || !openStore()) return false;
   EEPROM.put(DASH_EEPROM_OFFSET, (int)DASH_SETTINGS_MAGIC);
-  EEPROM.put(DASH_EEPROM_OFFSET + sizeof(int), dashSettings);
-  EEPROM.commit();
-  EEPROM.end();
+  EEPROM.put(DASH_EEPROM_OFFSET + sizeof(int), candidate);
+  return commitStore();
+}
+
+bool saveDashSettings()
+{
+  return saveDashSettingsRecord(dashSettings);
 }
 
 void loadDashSettings()
 {
-  EEPROM.begin(1024);
-  int magic;
+  if (!openStore()) return;
+  int magic = 0;
   EEPROM.get(DASH_EEPROM_OFFSET, magic);
   if (magic == DASH_SETTINGS_MAGIC)
   {
-    EEPROM.get(DASH_EEPROM_OFFSET + sizeof(int), dashSettings);
+    DashSettings candidate;
+    EEPROM.get(DASH_EEPROM_OFFSET + sizeof(int), candidate);
+    if (validDashSettings(candidate)) dashSettings = candidate;
   }
   EEPROM.end();
 }

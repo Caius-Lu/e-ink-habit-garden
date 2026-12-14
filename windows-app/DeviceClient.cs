@@ -67,17 +67,29 @@ public sealed class DeviceClient : IDisposable
     public async Task CheckInAsync(int habit)
     {
         string body = "habit=" + Uri.EscapeDataString(habit.ToString());
-        var response = await http.PostAsync(BuildEndpoint(BaseUrl, "/api/checkin"),
-            new StringContent(body, Encoding.UTF8, "application/x-www-form-urlencoded"));
-        if (response.StatusCode != HttpStatusCode.OK && response.StatusCode != HttpStatusCode.Conflict)
-            response.EnsureSuccessStatusCode();
+        using (var response = await http.PostAsync(BuildEndpoint(BaseUrl, "/api/checkin"),
+            new StringContent(body, Encoding.UTF8, "application/x-www-form-urlencoded")))
+        {
+            switch (response.StatusCode)
+            {
+                case HttpStatusCode.OK:
+                case HttpStatusCode.Conflict: return; // Refresh to check the actual state.
+                case HttpStatusCode.BadRequest:
+                    throw new InvalidOperationException("日课编号无效，请刷新状态后再试。");
+                case HttpStatusCode.ServiceUnavailable:
+                    throw new InvalidOperationException("请等待墨水屏联网校时后再浇水。");
+                case HttpStatusCode.InternalServerError:
+                    throw new InvalidOperationException("打卡未保存，请检查设备存储。");
+                default: response.EnsureSuccessStatusCode(); break;
+            }
+        }
     }
 
     public async Task SaveQuotesAsync(string quotes)
     {
-        var response = await http.PostAsync(BuildEndpoint(BaseUrl, "/api/quotes"),
-            new StringContent(quotes ?? "", Encoding.UTF8, "text/plain"));
-        response.EnsureSuccessStatusCode();
+        using (var response = await http.PostAsync(BuildEndpoint(BaseUrl, "/api/quotes"),
+            new StringContent(quotes ?? "", Encoding.UTF8, "text/plain")))
+            response.EnsureSuccessStatusCode();
     }
 
     public void Dispose() { http.Dispose(); }
